@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.review-metrics/
+repos/
+.env
+.env.*
+.DS_Store
+*.db
+*.sqlite

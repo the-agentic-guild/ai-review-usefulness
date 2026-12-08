@@ -1,0 +1,8 @@
+{
+  "name": "ai-review-usefulness",
+  "version": "1.0.0",
+  "description": "Measure AI code reviewer usefulness alongside human reviewers on merged working pull requests. Runs locally with Python scripts, a low-cost LLM classifier, and a local HTML dashboard.",
+  "skills": [
+    "./"
+  ]
+}

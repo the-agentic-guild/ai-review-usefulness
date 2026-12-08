@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Review Usefulness Dashboard</title>
+<style>
+  :root {
+    --bg: #fafaf7;
+    --surface-glass: rgba(250, 250, 247, 0.94);
+    --card: #ffffff;
+    --card-hover: #f5f5f2;
+    --th-bg: #f4f4f0;
+    --text: #1f2933;
+    --muted: #52606d;
+    --subtle: #7b8794;
+    --border: #e4e7eb;
+    --axis: #cbd2d9;
+    --gridline: #eceef0;
+    --track: #cbd2d9;
+    --pass: #15803d;
+    --pass-bg: #dcfce7;
+    --fail: #b91c1c;
+    --fail-bg: #fee2e2;
+    --none-bg: #e4e7eb;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.10);
+    --guide-use: #16a34a;
+    --guide-use-txt: #15803d;
+    --guide-wrg: #dc2626;
+    --guide-wrg-txt: #b91c1c;
+    --tooltip-bg: rgba(17, 24, 39, 0.96);
+    --tooltip-text: #f8fafc;
+    --tooltip-muted: #9ca3af;
+    --tooltip-border: rgba(156, 163, 175, 0.25);
+    --dot-bg: #ffffff;
+    --crosshair: #9aa5b1;
+    --chip-bg: #f4f4f0;
+    --chip-off-bg: transparent;
+    --drawer-shadow: -12px 0 36px rgba(15, 23, 42, 0.12);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  body.theme-dark {
+    --bg: #0b1120;
+    --surface-glass: rgba(11, 17, 32, 0.92);
+    --card: #111827;
+    --card-hover: #1e293b;
+    --th-bg: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --subtle: #94a3b8;
+    --border: #1e293b;
+    --axis: #334155;
+    --gridline: #1e293b;
+    --track: #334155;
+    --pass: #4ade80;
+    --pass-bg: rgba(22, 163, 74, 0.18);
+    --fail: #f87171;
+    --fail-bg: rgba(220, 38, 38, 0.20);
+    --none-bg: #1e293b;
+    --accent: #14b8a6;
+    --accent-soft: rgba(20, 184, 166, 0.15);
+    --guide-use: #22c55e;
+    --guide-use-txt: #4ade80;
+    --guide-wrg: #ef4444;
+    --guide-wrg-txt: #f87171;
+    --tooltip-bg: rgba(2, 6, 23, 0.97);
+    --tooltip-text: #f8fafc;
+    --tooltip-muted: #94a3b8;
+    --tooltip-border: #334155;
+    --dot-bg: #111827;
+    --crosshair: #64748b;
+    --chip-bg: #1e293b;
+    --chip-off-bg: transparent;
+    --drawer-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0 24px 36px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .wrap { max-width: 1220px; margin: 0 auto; }
+
+  /* Slim sticky top header */
+  header {
+    position: sticky; top: 0; z-index: 25;
+    background: var(--surface-glass);
+    backdrop-filter: blur(8px);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px 16px;
+    padding: 14px 0 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
+  .meta { color: var(--muted); font-size: 12px; }
+
+  .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .verdict-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card);
+    font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums;
+    box-shadow: var(--shadow-sm);
+  }
+  .verdict-pill .v-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .verdict-pill.pass { border-color: rgba(22, 163, 74, 0.35); background: var(--pass-bg); color: var(--pass); }
+  .verdict-pill.pass .v-dot { background: var(--pass); }
+  .verdict-pill.fail { border-color: rgba(220, 38, 38, 0.35); background: var(--fail-bg); color: var(--fail); }
+  .verdict-pill.fail .v-dot { background: var(--fail); }
+  .verdict-pill.none .v-dot { background: var(--subtle); }
+  .verdict-pill strong { font-weight: 700; }
+  .verdict-pill .v-sep { opacity: 0.45; }
+
+  .btn-advanced {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card);
+    color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+  }
+  .btn-advanced:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-advanced.is-open { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Single-line filter bar */
+  .controls {
+    padding: 12px 0 14px;
+    display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between;
+  }
+  .ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ctrl-label { font-size: 11px; font-weight: 600; color: var(--subtle); text-transform: uppercase; letter-spacing: 0.04em; }
+  .btn-group {
+    display: inline-flex; border: 1px solid var(--border); border-radius: 7px;
+    overflow: hidden; background: var(--card);
+  }
+  .btn-group button {
+    border: none; background: transparent; padding: 5px 10px; font-size: 12px;
+    color: var(--muted); cursor: pointer; font-weight: 500;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .btn-group button:hover { background: var(--card-hover); color: var(--text); }
+  .btn-group button + button { border-left: 1px solid var(--border); }
+  .btn-group button.active { background: var(--accent); color: #fff; }
+
+  .slider-box { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+  .dual-range { position: relative; width: 175px; height: 22px; }
+  .dual-range .track {
+    position: absolute; top: 9px; left: 0; right: 0; height: 4px;
+    background: var(--track); border-radius: 2px;
+  }
+  .dual-range .fill {
+    position: absolute; top: 9px; height: 4px; background: var(--accent); border-radius: 2px;
+  }
+  .dual-range input[type="range"] {
+    position: absolute; left: 0; top: 0; width: 100%; height: 22px; margin: 0;
+    background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .dual-range input[type="range"]::-webkit-slider-thumb {
+    pointer-events: auto; -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--card); box-shadow: 0 1px 3px rgba(0,0,0,0.35); cursor: pointer;
+  }
+  .dual-range input[type="range"]::-moz-range-thumb {
+    pointer-events: auto; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--card); cursor: pointer;
+  }
+  .range-readout { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* Hero chart canvas */
+  .hero-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hero-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: 8px 16px; margin-bottom: 12px;
+  }
+  .hero-head h2 { margin: 0; font-size: 15.5px; font-weight: 650; letter-spacing: -0.01em; }
+  .hero-chart svg { width: 100%; height: 410px; display: block; overflow: visible; }
+  body.mode-large .hero-chart svg { height: 520px; }
+  @media (max-width: 720px) { .hero-chart svg { height: 300px; } }
+
+  /* Legend & Reviewer filter chips */
+  .legend-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .legend-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .rev-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--chip-bg);
+    color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: opacity 0.12s ease, border-color 0.12s ease;
+  }
+  .rev-chip:hover { border-color: var(--accent); }
+  .rev-chip.is-off { opacity: 0.40; background: var(--chip-off-bg); text-decoration: line-through; }
+  .rev-chip .swatch-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .chip-reset {
+    border: none; background: transparent; color: var(--accent);
+    font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 6px;
+  }
+  .chip-reset:hover { text-decoration: underline; }
+  .line-key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
+  .line-swatch { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--text); vertical-align: middle; margin-right: 6px; }
+  .line-swatch.dashed { border-top-style: dashed; }
+
+  /* Quiet footer hint under hero */
+  .hero-foot {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; margin-top: 12px; font-size: 12px; color: var(--subtle);
+  }
+  .link-btn {
+    border: none; background: transparent; color: var(--accent);
+    font-size: 12px; font-weight: 600; cursor: pointer; padding: 0;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* Slide-over Right Drawer (Advanced Details) */
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 35;
+    background: rgba(15, 23, 42, 0.22);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .drawer-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 40;
+    width: min(560px, 94vw);
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--drawer-shadow);
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+  }
+  .drawer.is-open { transform: translateX(0); visibility: visible; }
+
+  .drawer-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .drawer-header h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+  .drawer-close {
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    width: 30px; height: 30px; border-radius: 7px; font-size: 18px; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .drawer-close:hover { background: var(--card-hover); color: var(--text); }
+
+  .drawer-body {
+    overflow-y: auto; padding: 14px 20px 28px; flex: 1;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  /* Accordions inside Advanced drawer */
+  details.acc {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); overflow: hidden;
+  }
+  details.acc > summary {
+    list-style: none; cursor: pointer;
+    padding: 11px 14px; font-size: 13px; font-weight: 650; color: var(--text);
+    display: flex; justify-content: space-between; align-items: center;
+    user-select: none;
+  }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary::after {
+    content: "▸"; font-size: 12px; color: var(--subtle);
+    transition: transform 0.15s ease;
+  }
+  details.acc[open] > summary::after { transform: rotate(90deg); }
+  details.acc[open] > summary { border-bottom: 1px solid var(--border); background: var(--card); }
+  .acc-body { padding: 14px; background: var(--card); }
+
+  /* Compact 2x4 KPI grid inside drawer */
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .kpi-tile {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi-tile .label { font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-tile .val { font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-tile .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Secondary charts stacked inside drawer */
+  .mini-charts { display: flex; flex-direction: column; gap: 14px; }
+  .mini-chart-box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--bg); }
+  .mini-chart-box h3 { margin: 0 0 6px 0; font-size: 13px; font-weight: 600; }
+  .mini-chart-box svg { width: 100%; height: 155px; display: block; overflow: visible; }
+
+  /* Tables inside drawer */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; font-size: 12px; white-space: nowrap; }
+  th { background: var(--th-bg); font-weight: 600; color: var(--muted); font-size: 11px; }
+  tbody tr:hover { background: var(--card-hover); }
+  tbody tr.row-hidden { opacity: 0.38; }
+  tr:last-child td { border-bottom: none; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.pass { background: var(--pass-bg); color: var(--pass); }
+  .badge.fail { background: var(--fail-bg); color: var(--fail); }
+  .badge.none { background: var(--none-bg); color: var(--muted); }
+
+  .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
+  .settings-row + .settings-row { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 12px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 14px 0; }
+
+  /* Floating interactive tooltip */
+  .chart-tooltip {
+    position: fixed; z-index: 60; pointer-events: none;
+    background: var(--tooltip-bg); color: var(--tooltip-text);
+    border: 1px solid var(--tooltip-border); border-radius: 8px;
+    padding: 9px 12px; font-size: 12px; line-height: 1.45;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    min-width: 175px; max-width: 310px;
+    font-variant-numeric: tabular-nums;
+  }
+  .chart-tooltip[hidden] { display: none; }
+  .tt-title { font-weight: 700; font-size: 12.5px; margin-bottom: 5px; border-bottom: 1px solid var(--tooltip-border); padding-bottom: 4px; }
+  .tt-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 0; }
+  .tt-name { display: inline-flex; align-items: center; gap: 6px; color: var(--tooltip-text); }
+  .tt-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .tt-vals { text-align: right; white-space: nowrap; }
+  .tt-muted { color: var(--tooltip-muted); }
+  .tt-warn { color: #f87171; font-weight: 600; }
+  .tt-ok { color: #4ade80; font-weight: 600; }
+  .hover-zone { fill: transparent; cursor: crosshair; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>PR Review Usefulness</h1>
+      <div class="meta" id="repos-line"></div>
+    </div>
+    <div class="header-right">
+      <div id="verdict-pills" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
+      <button type="button" class="btn-advanced" id="btn-advanced" aria-expanded="false" aria-controls="advanced-drawer">Advanced ▸</button>
+    </div>
+  </header>
+
+  <div class="controls" id="controls-bar">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Range</span>
+      <div class="btn-group" id="preset-btns">
+        <button data-preset="7">7d</button>
+        <button data-preset="14">14d</button>
+        <button data-preset="30">30d</button>
+        <button data-preset="all" class="active">All</button>
+      </div>
+      <div class="slider-box">
+        <div class="dual-range">
+          <div class="track"></div>
+          <div class="fill" id="range-fill"></div>
+          <input type="range" id="range-start" min="0" max="0" value="0" aria-label="Start date" />
+          <input type="range" id="range-end" min="0" max="0" value="0" aria-label="End date" />
+        </div>
+        <span class="range-readout" id="range-readout">—</span>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">Group</span>
+      <div class="btn-group" id="period-btns">
+        <button data-period="auto" class="active">Auto</button>
+        <button data-period="day">Day</button>
+        <button data-period="week">Week</button>
+        <button data-period="month">Month</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="hero-panel hero-chart">
+    <div class="hero-head">
+      <h2>Useful % (solid) &amp; Wrong N2 % (dashed): <span id="trend-period"></span></h2>
+      <span class="meta">Pilot gate (rule of thumb): Useful &gt; 50% (green) · Wrong N2 &lt; 10% (red)</span>
+    </div>
+    <div id="chart-combined"></div>
+  </main>
+
+  <div class="hero-foot">
+    <span id="sync-line"></span>
+    <button type="button" class="link-btn" id="open-advanced-link">Open Advanced details (KPIs, cycle &amp; volume charts, reviewer &amp; tier tables) ▸</button>
+  </div>
+</div>
+
+<!-- Slide-over Right Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="advanced-drawer" aria-label="Advanced Details" aria-hidden="true" inert>
+  <div class="drawer-header">
+    <div>
+      <h2>Advanced Details</h2>
+      <div class="meta" id="drawer-sub">Synced to active filters</div>
+    </div>
+    <button type="button" class="drawer-close" id="drawer-close" aria-label="Close Advanced panel">&times;</button>
+  </div>
+  <div class="drawer-body">
+    <details class="acc" data-acc="kpis" open>
+      <summary>KPIs (8)</summary>
+      <div class="acc-body">
+        <div class="kpi-grid" id="kpi-cards"></div>
+      </div>
+    </details>
+
+    <details class="acc" data-acc="throughput">
+      <summary>Throughput &amp; Cycle (3 charts)</summary>
+      <div class="acc-body">
+        <div class="mini-charts">
+          <div class="mini-chart-box">
+            <h3>Cycle time (median h, ≥ 10 PRs)</h3>
+            <div id="chart-cycle"></div>
+          </div>
+          <div class="mini-chart-box">
+            <h3>Working PRs merged</h3>
+            <div id="chart-prs"></div>
+          </div>
+          <div class="mini-chart-box">
+            <h3>Lines changed (clipped at P90 × 1.4)</h3>
+            <div id="chart-lines"></div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc" data-acc="reviewers">
+      <summary>Reviewer Breakdown (AI vs. Human)</summary>
+      <div class="acc-body">
+        <div class="meta" style="margin-bottom:8px;">PASS when Useful (U1+U2) &gt; 50% and Wrong (N2) &lt; 10%. "Git-verified" means confirmed directly against a commit diff.</div>
+        <div class="table-wrap" id="reviewer-table"></div>
+      </div>
+    </details>
+
+    <details class="acc" data-acc="tiers">
+      <summary>PR Size Tiers (T0–T7)</summary>
+      <div class="acc-body">
+        <div class="meta" style="margin-bottom:8px;">First-review merge rate by size tier. T0: ≤25 lines and ≤2 files, or a config/i18n/copy/typo title · T1–T4: ≤60 / ≤120 / ≤240 / ≤400 lines and ≤3 / ≤5 / ≤8 / ≤12 files · T5: ≤700 lines or migration/concurrency · T6: ≤1,200 lines or security/architecture label · T7: larger.</div>
+        <div class="table-wrap" id="tier-table"></div>
+      </div>
+    </details>
+
+    <details class="acc" data-acc="settings">
+      <summary>Display Settings</summary>
+      <div class="acc-body">
+        <div class="settings-row">
+          <div>
+            <div style="font-size:13px;font-weight:600;">Theme</div>
+            <div class="meta">Switch between Light and Dark palette</div>
+          </div>
+          <div class="btn-group" id="theme-btns">
+            <button data-theme="light" class="active">Light</button>
+            <button data-theme="dark">Dark</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-size:13px;font-weight:600;">Chart Height</div>
+            <div class="meta">Tall mode for presentations and wide displays</div>
+          </div>
+          <div class="btn-group" id="mode-btns">
+            <button data-mode="compact" class="active">Standard</button>
+            <button data-mode="large">Tall</button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>
+</aside>
+
+<div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
+<script>
+// ENGINE_START
+function calcMedian(values) {
+  if (!values || !values.length) return null;
+  const s = values.slice().sort((a, b) => a - b);
+  const n = s.length;
+  const mid = Math.floor(n / 2);
+  return (n % 2 === 1) ? s[mid] : (s[mid - 1] + s[mid]) / 2.0;
+}
+
+function calcP90(values) {
+  if (!values || !values.length) return null;
+  const s = values.slice().sort((a, b) => a - b);
+  const n = s.length;
+  if (n === 1) return s[0];
+  const pos = (n - 1) * 0.9;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return s[lo];
+  return s[lo] + (pos - lo) * (s[hi] - s[lo]);
+}
+
+function safeDiv(num, den) {
+  return den === 0 ? null : num / den;
+}
+
+function parseDateUtc(isoDate) {
+  const parts = isoDate.split("-").map(Number);
+  return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+}
+
+function formatDateUtc(ms) {
+  const dt = new Date(ms);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function chooseTrendPeriod(startDate, endDate, mode) {
+  if (mode === "day" || mode === "week" || mode === "month" || mode === "year") return mode;
+  if (!startDate || !endDate) return "day";
+  const spanDays = Math.max(0, Math.round((parseDateUtc(endDate) - parseDateUtc(startDate)) / 86400000));
+  if (spanDays <= 31) return "day";
+  if (spanDays <= 140) return "week";
+  if (spanDays <= 1100) return "month";
+  return "year";
+}
+
+function periodBucketKey(isoDate, period) {
+  if (period === "day") return isoDate;
+  if (period === "week") {
+    const ms = parseDateUtc(isoDate);
+    const dt = new Date(ms);
+    const dow = (dt.getUTCDay() + 6) % 7; // Monday = 0
+    return formatDateUtc(ms - dow * 86400000);
+  }
+  if (period === "month") return isoDate.slice(0, 7);
+  return isoDate.slice(0, 4);
+}
+
+function computeReviewerKpisFromAgg(agg) {
+  // agg: [total, u1, u2, n1, n2, exact_total, exact_useful, fbh]
+  const [c, u1, u2, n1, n2, exTot, exUse, fbh] = agg;
+  const usefulRate = safeDiv(u1 + u2, c);
+  const n2Share = safeDiv(n2, c);
+  let gate = null;
+  if (c > 0 && usefulRate !== null && n2Share !== null) {
+    gate = (usefulRate > 0.50 && n2Share < 0.10) ? "PASS" : "FAIL";
+  }
+  return {
+    comments: c, U1: u1, U2: u2, N1: n1, N2: n2,
+    useful_rate: usefulRate,
+    u1_share: safeDiv(u1, c),
+    u2_share: safeDiv(u2, c),
+    n1_share: safeDiv(n1, c),
+    n2_share: n2Share,
+    useful_exact_only: safeDiv(exUse, exTot),
+    checked_exactly: safeDiv(exTot, c),
+    fixed_before_human_rate: safeDiv(fbh, c),
+    pilot_gate: gate
+  };
+}
+
+function computeWindowSummary(prs, excludedPrs, configuredOrder, startDate, endDate, periodMode) {
+  const filtered = prs.filter(p => (!startDate || p.d >= startDate) && (!endDate || p.d <= endDate));
+  const filteredEx = (excludedPrs || []).filter(p => (!startDate || p.d >= startDate) && (!endDate || p.d <= endDate));
+  const n = filtered.length;
+
+  const overallAgg = [0, 0, 0, 0, 0, 0, 0, 0];
+  const revAgg = {};
+  const foundKeys = [];
+  const reviewed = [];
+  const cycleTimes = [];
+  const aiLatencies = [];
+  let totalLines = 0, agentPrs = 0, agentLines = 0, prsWithAi = 0, aiOnlyPrs = 0;
+
+  for (const p of filtered) {
+    if (p.c != null) cycleTimes.push(p.c);
+    totalLines += p.l;
+    if (p.g) { agentPrs += 1; agentLines += p.l; }
+    if (p.h) { prsWithAi += 1; if (p.o) aiOnlyPrs += 1; }
+
+    let prComments = 0;
+    for (const rk of Object.keys(p.r || {})) {
+      const v = p.r[rk];
+      prComments += v[0];
+      if (!revAgg[rk]) { revAgg[rk] = [0, 0, 0, 0, 0, 0, 0, 0]; foundKeys.push(rk); }
+      for (let i = 0; i < 8; i++) {
+        revAgg[rk][i] += v[i];
+        overallAgg[i] += v[i];
+      }
+    }
+    if (prComments >= 1) {
+      reviewed.push(p);
+      if (p.a != null) aiLatencies.push(p.a);
+    }
+  }
+
+  const orderedKeys = [];
+  for (const k of (configuredOrder || [])) {
+    if (revAgg[k] && !orderedKeys.includes(k)) orderedKeys.push(k);
+  }
+  for (const k of foundKeys) {
+    if (k !== "human" && !orderedKeys.includes(k)) orderedKeys.push(k);
+  }
+  if (revAgg.human && !orderedKeys.includes("human")) orderedKeys.push("human");
+
+  const byReviewer = {};
+  for (const rk of orderedKeys) byReviewer[rk] = computeReviewerKpisFromAgg(revAgg[rk]);
+
+  const r = reviewed.length;
+  const frmInR = reviewed.filter(p => p.f).length;
+  const revInR = reviewed.filter(p => p.v).length;
+  const oneShotPerTier = {};
+  for (const t of ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7"]) {
+    const tr = reviewed.filter(p => p.t === t);
+    oneShotPerTier[t] = safeDiv(tr.filter(p => p.f).length, tr.length);
+  }
+
+  // Trends
+  const dates = filtered.map(p => p.d).filter(Boolean).sort();
+  const effStart = startDate || (dates.length ? dates[0] : null);
+  const effEnd = endDate || (dates.length ? dates[dates.length - 1] : null);
+  const period = chooseTrendPeriod(effStart, effEnd, periodMode);
+
+  const buckets = {};
+  for (const p of filtered) {
+    if (!p.d) continue;
+    const bk = periodBucketKey(p.d, period);
+    if (!buckets[bk]) buckets[bk] = [];
+    buckets[bk].push(p);
+  }
+  const sortedPeriods = Object.keys(buckets).sort();
+  const rawLinesSeries = sortedPeriods.map(bk => buckets[bk].reduce((acc, p) => acc + p.l, 0));
+  const linesP90 = rawLinesSeries.length ? calcP90(rawLinesSeries) : null;
+  const linesClipTop = linesP90 !== null ? linesP90 * 1.4 : null;
+
+  const trends = sortedPeriods.map((bk, idx) => {
+    const bPrs = buckets[bk];
+    const bCycles = bPrs.map(p => p.c).filter(v => v != null);
+    const revSeries = {};
+    for (const rk of orderedKeys) {
+      let c = 0, u = 0, w = 0;
+      for (const p of bPrs) {
+        const arr = p.r && p.r[rk];
+        if (arr) { c += arr[0]; u += arr[1] + arr[2]; w += arr[4]; }
+      }
+      revSeries[rk] = c >= 1
+        ? { comments: c, useful_rate: u / c, wrong_rate: w / c }
+        : { comments: 0, useful_rate: null, wrong_rate: null };
+    }
+    const rawL = rawLinesSeries[idx];
+    const clipped = (linesClipTop !== null && linesClipTop > 0 && rawL > linesClipTop);
+    let partialMonth = false;
+    if (period === "month" && effStart && effEnd) {
+      const mStart = `${bk}-01`;
+      const [yy, mm] = bk.split("-").map(Number);
+      const mEnd = formatDateUtc(Date.UTC(yy, mm, 0));
+      if (effStart > mStart || effEnd < mEnd) partialMonth = true;
+    }
+    return {
+      period: bk,
+      partial_month: partialMonth,
+      prs_merged: bPrs.length,
+      median_cycle_time_h: bPrs.length >= 10 ? calcMedian(bCycles) : null,
+      lines_changed: rawL,
+      lines_changed_clipped: clipped ? Math.round(linesClipTop) : rawL,
+      lines_clipped: clipped,
+      reviewers: revSeries
+    };
+  });
+
+  const overallComments = computeReviewerKpisFromAgg(overallAgg);
+  const aiOnlyAgg = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (const rk of orderedKeys) {
+    if (rk === "human") continue;
+    for (let i = 0; i < 8; i++) aiOnlyAgg[i] += revAgg[rk][i];
+  }
+  const aiOnlyComments = computeReviewerKpisFromAgg(aiOnlyAgg);
+  // Pilot gate strictly applies to AI reviewers (never pool human comments into pilot_gate).
+  overallComments.pilot_gate = aiOnlyComments.pilot_gate;
+  overallComments.ai_useful_rate = aiOnlyComments.useful_rate;
+  overallComments.ai_n2_share = aiOnlyComments.n2_share;
+  overallComments.ai_comments = aiOnlyComments.comments;
+  overallComments.ai_useful_exact_only = aiOnlyComments.useful_exact_only;
+  return {
+    counts: {
+      working_prs: n,
+      reviewed_prs: r,
+      scored_comments: overallAgg[0],
+      excluded_prs: filteredEx.length
+    },
+    overall: Object.assign({}, overallComments, {
+      coverage: safeDiv(r, n),
+      first_review_merge_rate: safeDiv(frmInR, r),
+      one_shot_per_tier: oneShotPerTier,
+      revert_rate: safeDiv(revInR, r),
+      median_cycle_time_h: calcMedian(cycleTimes),
+      p90_cycle_time_h: calcP90(cycleTimes),
+      ai_review_latency_median_min: calcMedian(aiLatencies),
+      opened_by_ai_agent_pr_share: safeDiv(agentPrs, n),
+      opened_by_ai_agent_line_share: safeDiv(agentLines, totalLines),
+      ai_review_only_share: safeDiv(aiOnlyPrs, prsWithAi)
+    }),
+    reviewers: byReviewer,
+    reviewer_order: orderedKeys,
+    trend_period: period,
+    lines_clip_top: linesClipTop,
+    trends: trends
+  };
+}
+// ENGINE_END
+
+if (typeof document !== "undefined") {
+  const DATA = __DASHBOARD_DATA_JSON__;
+  const EM = "—";
+  const COLORS = ["#0f766e", "#ea580c", "#2563eb", "#9333ea", "#0891b2", "#64748b"];
+  const labels = DATA.reviewer_labels || {};
+  const allPrs = DATA.prs || [];
+  const allExcluded = DATA.excluded_prs || [];
+
+  // Build continuous calendar day axis for the dual slider
+  const prDates = allPrs.map(p => p.d).filter(Boolean).sort();
+  const dayAxis = [];
+  if (prDates.length) {
+    let cur = parseDateUtc(prDates[0]);
+    const end = parseDateUtc(prDates[prDates.length - 1]);
+    while (cur <= end) {
+      dayAxis.push(formatDateUtc(cur));
+      cur += 86400000;
+    }
+  }
+
+  let startIdx = 0;
+  let endIdx = Math.max(0, dayAxis.length - 1);
+  let periodMode = DATA.default_period || "auto";
+  let viewMode = "compact";
+  let themeMode = "light";
+  let drawerOpen = false;
+  const hiddenReviewers = new Set();
+
+  try {
+    const savedMode = localStorage.getItem("aru_view_mode");
+    if (savedMode === "compact" || savedMode === "large") viewMode = savedMode;
+    const savedTheme = localStorage.getItem("aru_theme");
+    if (savedTheme === "light" || savedTheme === "dark") themeMode = savedTheme;
+    const savedAcc = JSON.parse(localStorage.getItem("aru_drawer_acc") || "{}");
+    document.querySelectorAll("details.acc").forEach(d => {
+      const k = d.dataset.acc;
+      if (k && typeof savedAcc[k] === "boolean") d.open = savedAcc[k];
+    });
+  } catch (e) {}
+
+  const elStart = document.getElementById("range-start");
+  const elEnd = document.getElementById("range-end");
+  const elFill = document.getElementById("range-fill");
+  const elReadout = document.getElementById("range-readout");
+  const tooltipEl = document.getElementById("chart-tooltip");
+  const drawerEl = document.getElementById("advanced-drawer");
+  const backdropEl = document.getElementById("drawer-backdrop");
+  const btnAdv = document.getElementById("btn-advanced");
+
+  elStart.max = String(Math.max(0, dayAxis.length - 1));
+  elEnd.max = String(Math.max(0, dayAxis.length - 1));
+  elStart.value = String(startIdx);
+  elEnd.value = String(endIdx);
+
+  function fmtPct(v) { return (v === null || v === undefined) ? EM : (v * 100).toFixed(1) + "%"; }
+  function fmtNum(v, d = 1) { return (v === null || v === undefined) ? EM : Number(v).toFixed(d); }
+  function fmtInt(v) { return (v === null || v === undefined) ? EM : Number(v).toLocaleString("en-US"); }
+  function fmtCompact(v) {
+    if (v === null || v === undefined) return EM;
+    const abs = Math.abs(v);
+    if (abs >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    if (abs >= 1e3) {
+      const k = v / 1e3;
+      return (abs >= 1e5 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, "")) + "k";
+    }
+    return Number.isInteger(v) ? String(v) : Number(v).toFixed(1).replace(/\.0$/, "");
+  }
+  function shortTickLabel(period, isPartial) {
+    const suf = isPartial ? "*" : "";
+    if (period.length === 10) return period.slice(5) + suf;
+    return period + suf;
+  }
+  function pickTickIndices(count, maxTicks) {
+    if (count <= 0) return [];
+    if (count === 1) return [0];
+    if (count <= maxTicks) return Array.from({ length: count }, (_, i) => i);
+    const out = [0];
+    const steps = maxTicks - 1;
+    for (let k = 1; k < steps; k++) {
+      const idx = Math.round((k * (count - 1)) / steps);
+      if (idx > out[out.length - 1] && idx < count - 1) out.push(idx);
+    }
+    out.push(count - 1);
+    return out;
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function badge(gate) {
+    if (gate === "PASS") return '<span class="badge pass">PASS</span>';
+    if (gate === "FAIL") return '<span class="badge fail">FAIL</span>';
+    return '<span class="badge none">' + EM + '</span>';
+  }
+
+  function setDrawer(open) {
+    drawerOpen = !!open;
+    drawerEl.classList.toggle("is-open", drawerOpen);
+    backdropEl.classList.toggle("is-open", drawerOpen);
+    drawerEl.setAttribute("aria-hidden", String(!drawerOpen));
+    drawerEl.inert = !drawerOpen;
+    btnAdv.classList.toggle("is-open", drawerOpen);
+    btnAdv.setAttribute("aria-expanded", String(drawerOpen));
+    btnAdv.textContent = drawerOpen ? "Advanced ×" : "Advanced ▸";
+    if (drawerOpen) {
+      document.getElementById("drawer-close").focus();
+    } else {
+      btnAdv.focus();
+    }
+  }
+
+  function showTooltip(evt, html) {
+    tooltipEl.innerHTML = html;
+    tooltipEl.hidden = false;
+    positionTooltip(evt);
+  }
+  function positionTooltip(evt) {
+    if (tooltipEl.hidden) return;
+    const pad = 14;
+    const rect = tooltipEl.getBoundingClientRect();
+    let x = evt.clientX + pad;
+    let y = evt.clientY + pad;
+    if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+    if (x < 8) x = 8;
+    if (y < 8) y = 8;
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+  }
+  function hideTooltip() {
+    tooltipEl.hidden = true;
+  }
+
+  function applyViewMode(mode) {
+    viewMode = mode;
+    document.body.classList.toggle("mode-large", mode === "large");
+    document.querySelectorAll("#mode-btns button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    try { localStorage.setItem("aru_view_mode", mode); } catch (e) {}
+  }
+
+  function applyTheme(theme) {
+    themeMode = theme;
+    document.body.classList.toggle("theme-dark", theme === "dark");
+    document.querySelectorAll("#theme-btns button").forEach(b => b.classList.toggle("active", b.dataset.theme === theme));
+    try { localStorage.setItem("aru_theme", theme); } catch (e) {}
+  }
+
+  function updateSliderVisual() {
+    const max = Math.max(1, dayAxis.length - 1);
+    const p1 = (startIdx / max) * 100;
+    const p2 = (endIdx / max) * 100;
+    elFill.style.left = p1 + "%";
+    elFill.style.width = Math.max(0, p2 - p1) + "%";
+    if (!dayAxis.length) {
+      elReadout.textContent = EM;
+      elStart.setAttribute("aria-valuetext", EM);
+      elEnd.setAttribute("aria-valuetext", EM);
+      document.getElementById("drawer-sub").textContent = "Synced to active filters";
+    } else {
+      const days = endIdx - startIdx + 1;
+      const txt = `${dayAxis[startIdx]} → ${dayAxis[endIdx]} (${days}d)`;
+      elReadout.textContent = txt;
+      elStart.setAttribute("aria-valuetext", dayAxis[startIdx]);
+      elEnd.setAttribute("aria-valuetext", dayAxis[endIdx]);
+      document.getElementById("drawer-sub").textContent = `Synced to active filters · ${txt}`;
+    }
+  }
+
+  function renderCombinedChart(elId, trends, rKeys, colorMap) {
+    const el = document.getElementById(elId);
+    if (!trends.length || !rKeys.length) {
+      el.innerHTML = `<div class="empty">${EM}</div>`;
+      return;
+    }
+
+    const activeKeys = rKeys.filter(rk => !hiddenReviewers.has(rk));
+
+    // Single shared 0-100% Y-axis (truthful scale for both Useful % and Wrong N2 %)
+    const w = 1040, h = 360, padL = 48, padR = 22, padT = 18, padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const xStep = trends.length > 1 ? plotW / (trends.length - 1) : 0;
+    const xAt = i => trends.length > 1 ? padL + i * xStep : padL + plotW / 2;
+    const yAt = v => padT + plotH * (1 - Math.min(Math.max(v, 0), 1));
+
+    // Subtle horizontal gridlines + left Y-axis ticks (0%, 25%, 50%, 75%, 100%)
+    let gridSvg = "";
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(frac => {
+      const y = yAt(frac).toFixed(1);
+      if (frac > 0) {
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--gridline)" stroke-width="1" />`;
+      }
+      gridSvg += `<text x="${padL - 8}" y="${(Number(y) + 3.5).toFixed(1)}" font-size="11" text-anchor="end" fill="var(--subtle)">${Math.round(frac * 100)}%</text>`;
+    });
+
+    // Intermediate X-axis date ticks
+    const tickIndices = pickTickIndices(trends.length, 8);
+    let xTicksSvg = "";
+    tickIndices.forEach((idx, pos) => {
+      const x = xAt(idx).toFixed(1);
+      const anchor = (pos === 0 && trends.length > 1) ? "start" : (pos === tickIndices.length - 1 && trends.length > 1) ? "end" : "middle";
+      const lbl = shortTickLabel(trends[idx].period, trends[idx].partial_month);
+      xTicksSvg += `<line x1="${x}" y1="${h - padB}" x2="${x}" y2="${h - padB + 4}" stroke="var(--axis)" />`;
+      xTicksSvg += `<text x="${x}" y="${h - 10}" font-size="11" text-anchor="${anchor}" fill="var(--subtle)">${lbl}</text>`;
+    });
+
+    // Pilot gate dotted guides on the single shared 0-100% scale: Useful 50% (green) & Wrong 10% (red)
+    const y50 = yAt(0.50).toFixed(1);
+    const y10 = yAt(0.10).toFixed(1);
+    let svgBody = `
+      <line x1="${padL}" y1="${y50}" x2="${w - padR}" y2="${y50}" stroke="var(--guide-use)" stroke-dasharray="4,4" stroke-width="1.4" opacity="0.75" />
+      <text x="${w - padR - 4}" y="${Number(y50) - 6}" font-size="10.5" font-weight="600" text-anchor="end" fill="var(--guide-use-txt)">Useful &gt;50% gate</text>
+      <line x1="${padL}" y1="${y10}" x2="${w - padR}" y2="${y10}" stroke="var(--guide-wrg)" stroke-dasharray="4,4" stroke-width="1.4" opacity="0.75" />
+      <text x="${w - padR - 4}" y="${Number(y10) - 6}" font-size="10.5" font-weight="600" text-anchor="end" fill="var(--guide-wrg-txt)">Wrong N2 &lt;10% gate</text>
+    `;
+
+    // Crosshair line (updated on hover)
+    svgBody += `<line class="hover-guide" x1="0" y1="${padT}" x2="0" y2="${h - padB}" stroke="var(--crosshair)" stroke-dasharray="3,3" stroke-width="1.1" visibility="hidden" />`;
+
+    activeKeys.forEach(rk => {
+      const col = colorMap[rk];
+      let dUse = "", prevUse = false, useDots = "";
+      let dWrg = "", prevWrg = false, wrgDots = "";
+      trends.forEach((t, i) => {
+        const rv = t.reviewers[rk];
+        const vu = rv ? rv.useful_rate : null;
+        if (vu === null || vu === undefined) { prevUse = false; }
+        else {
+          const x = xAt(i), y = yAt(vu);
+          dUse += (prevUse ? " L " : " M ") + x.toFixed(1) + " " + y.toFixed(1);
+          prevUse = true;
+          useDots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.8" fill="${col}" stroke="var(--dot-bg)" stroke-width="1.4" />`;
+        }
+        const vw = rv ? rv.wrong_rate : null;
+        if (vw === null || vw === undefined) { prevWrg = false; }
+        else {
+          const x = xAt(i), y = yAt(vw);
+          dWrg += (prevWrg ? " L " : " M ") + x.toFixed(1) + " " + y.toFixed(1);
+          prevWrg = true;
+          wrgDots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.1" fill="var(--dot-bg)" stroke="${col}" stroke-width="1.9" />`;
+        }
+      });
+      if (dWrg) svgBody += `<path d="${dWrg}" fill="none" stroke="${col}" stroke-width="1.9" stroke-dasharray="5,4" opacity="0.9" />`;
+      if (dUse) svgBody += `<path d="${dUse}" fill="none" stroke="${col}" stroke-width="2.5" />`;
+      svgBody += wrgDots + useDots;
+    });
+
+    // Invisible hover hit-zones per period column
+    let zonesSvg = "";
+    trends.forEach((t, i) => {
+      const cx = xAt(i);
+      const half = trends.length > 1 ? xStep / 2 : plotW / 2;
+      const rx = Math.max(padL, cx - half);
+      const rw = Math.min(w - padR, cx + half) - rx;
+      zonesSvg += `<rect class="hover-zone" data-idx="${i}" x="${rx.toFixed(1)}" y="${padT}" width="${Math.max(rw, 4).toFixed(1)}" height="${plotH}" />`;
+    });
+
+    const chartSummary = `Useful % and Wrong N2 % trend across ${trends.length} periods (${trends[0].period} to ${trends[trends.length - 1].period}) for ${activeKeys.map(k => labels[k] || k).join(", ") || "no reviewers"}.`;
+    const svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${escHtml(chartSummary)}">
+      ${gridSvg}
+      <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--axis)" />
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="var(--axis)" />
+      ${xTicksSvg}
+      ${svgBody}
+      ${zonesSvg}
+    </svg>`;
+
+    const anyHidden = rKeys.some(rk => hiddenReviewers.has(rk));
+    const chipsHtml = rKeys.map(rk => {
+      const col = colorMap[rk];
+      const name = escHtml(labels[rk] || rk);
+      const isOff = hiddenReviewers.has(rk);
+      return `<button type="button" class="rev-chip${isOff ? " is-off" : ""}" data-rk="${escHtml(rk)}" aria-pressed="${!isOff}">
+        <span class="swatch-dot" style="background:${col}"></span>${name}
+      </button>`;
+    }).join("") + (anyHidden ? `<button type="button" class="chip-reset" id="reset-rev-chips">Show all</button>` : "");
+
+    const legend = `<div class="legend-bar">
+      <div class="legend-chips">${chipsHtml}</div>
+      <div class="line-key">
+        <span><span class="line-swatch"></span>Useful %</span>
+        <span><span class="line-swatch dashed"></span>Wrong N2 %</span>
+      </div>
+    </div>`;
+
+    el.innerHTML = svg + legend;
+
+    el.querySelectorAll(".rev-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rk = btn.dataset.rk;
+        if (hiddenReviewers.has(rk)) hiddenReviewers.delete(rk);
+        else hiddenReviewers.add(rk);
+        renderAll();
+      });
+    });
+    const resetBtn = el.querySelector("#reset-rev-chips");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        hiddenReviewers.clear();
+        renderAll();
+      });
+    }
+
+    const svgEl = el.querySelector("svg");
+    const guide = svgEl.querySelector(".hover-guide");
+    svgEl.querySelectorAll(".hover-zone").forEach(zone => {
+      const idx = Number(zone.dataset.idx);
+      const t = trends[idx];
+      const cx = xAt(idx).toFixed(1);
+      zone.addEventListener("mouseenter", evt => {
+        guide.setAttribute("x1", cx);
+        guide.setAttribute("x2", cx);
+        guide.setAttribute("visibility", "visible");
+        const pTitle = escHtml(t.period) + (t.partial_month ? ' <span class="tt-muted">(partial month)</span>' : "");
+        const rows = activeKeys.map(rk => {
+          const col = colorMap[rk];
+          const name = escHtml(labels[rk] || rk);
+          const rv = t.reviewers[rk];
+          if (!rv || !rv.comments) {
+            return `<div class="tt-row"><span class="tt-name"><span class="tt-dot" style="background:${col}"></span>${name}</span><span class="tt-vals tt-muted">no comments</span></div>`;
+          }
+          const uStr = (rv.useful_rate * 100).toFixed(1) + "%";
+          const wStr = (rv.wrong_rate * 100).toFixed(1) + "%";
+          const uCls = rv.useful_rate > 0.50 ? "tt-ok" : "";
+          const wCls = rv.wrong_rate >= 0.10 ? "tt-warn" : "";
+          return `<div class="tt-row">
+            <span class="tt-name"><span class="tt-dot" style="background:${col}"></span>${name}</span>
+            <span class="tt-vals"><span class="${uCls}">${uStr}</span> · <span class="${wCls}">${wStr} N2</span> <span class="tt-muted">(n=${rv.comments})</span></span>
+          </div>`;
+        }).join("");
+        const body = activeKeys.length ? rows : `<div class="tt-muted">All reviewers hidden</div>`;
+        showTooltip(evt, `<div class="tt-title">${pTitle} · ${t.prs_merged} PRs</div>${body}`);
+      });
+      zone.addEventListener("mousemove", positionTooltip);
+    });
+    svgEl.addEventListener("mouseleave", () => {
+      guide.setAttribute("visibility", "hidden");
+      hideTooltip();
+    });
+  }
+
+  function renderSimpleLineChart(elId, trends, getter, yMaxFixed, unit, emptyNote, formatExtra) {
+    const el = document.getElementById(elId);
+    if (!trends.length) { el.innerHTML = `<div class="empty">${EM}</div>`; return; }
+    const vals = trends.map(getter);
+    const valid = vals.filter(v => v !== null && v !== undefined);
+    if (!valid.length) { el.innerHTML = `<div class="empty">${emptyNote || EM}</div>`; return; }
+
+    const w = 460, h = 150, padL = 44, padR = 14, padT = 12, padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const rawMax = yMaxFixed !== null ? yMaxFixed : Math.max(...valid, 1);
+    const yMax = rawMax > 0 ? rawMax : 1;
+    const xStep = trends.length > 1 ? plotW / (trends.length - 1) : 0;
+    const xAt = i => trends.length > 1 ? padL + i * xStep : padL + plotW / 2;
+    const yAt = v => padT + plotH * (1 - Math.min(Math.max(v, 0), yMax) / yMax);
+
+    let gridSvg = "";
+    [0, 0.5, 1.0].forEach(frac => {
+      const val = yMax * frac;
+      const y = yAt(val).toFixed(1);
+      if (frac > 0) {
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--gridline)" stroke-width="1" />`;
+      }
+      gridSvg += `<text x="${padL - 7}" y="${(Number(y) + 3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="var(--subtle)">${fmtCompact(Math.round(val))}</text>`;
+    });
+
+    const tickIndices = pickTickIndices(trends.length, 5);
+    let xTicksSvg = "";
+    tickIndices.forEach((idx, pos) => {
+      const x = xAt(idx).toFixed(1);
+      const anchor = (pos === 0 && trends.length > 1) ? "start" : (pos === tickIndices.length - 1 && trends.length > 1) ? "end" : "middle";
+      const lbl = shortTickLabel(trends[idx].period, trends[idx].partial_month);
+      xTicksSvg += `<line x1="${x}" y1="${h - padB}" x2="${x}" y2="${h - padB + 4}" stroke="var(--axis)" />`;
+      xTicksSvg += `<text x="${x}" y="${h - 7}" font-size="10" text-anchor="${anchor}" fill="var(--subtle)">${lbl}</text>`;
+    });
+
+    let d = "", dots = "", prev = false;
+    vals.forEach((v, i) => {
+      if (v === null || v === undefined) { prev = false; return; }
+      const x = xAt(i), y = yAt(v);
+      d += (prev ? " L " : " M ") + x.toFixed(1) + " " + y.toFixed(1);
+      prev = true;
+      dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="var(--accent)" stroke="var(--dot-bg)" stroke-width="1.1" />`;
+    });
+
+    let zonesSvg = "";
+    trends.forEach((t, i) => {
+      const cx = xAt(i);
+      const half = trends.length > 1 ? xStep / 2 : plotW / 2;
+      const rx = Math.max(padL, cx - half);
+      const rw = Math.min(w - padR, cx + half) - rx;
+      zonesSvg += `<rect class="hover-zone" data-idx="${i}" x="${rx.toFixed(1)}" y="${padT}" width="${Math.max(rw, 4).toFixed(1)}" height="${plotH}" />`;
+    });
+
+    const simpleSummary = `Trend chart (${unit.trim() || "count"}) across ${trends.length} periods, max ${fmtCompact(Math.round(yMax))}${unit}.`;
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${escHtml(simpleSummary)}">
+      ${gridSvg}
+      <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--axis)" />
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="var(--axis)" />
+      ${xTicksSvg}
+      <line class="hover-guide" x1="0" y1="${padT}" x2="0" y2="${h - padB}" stroke="var(--crosshair)" stroke-dasharray="3,3" stroke-width="1" visibility="hidden" />
+      <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" />
+      ${dots}
+      ${zonesSvg}
+    </svg>`;
+
+    const svgEl = el.querySelector("svg");
+    const guide = svgEl.querySelector(".hover-guide");
+    svgEl.querySelectorAll(".hover-zone").forEach(zone => {
+      const idx = Number(zone.dataset.idx);
+      const t = trends[idx];
+      const v = vals[idx];
+      const cx = xAt(idx).toFixed(1);
+      zone.addEventListener("mouseenter", evt => {
+        guide.setAttribute("x1", cx);
+        guide.setAttribute("x2", cx);
+        guide.setAttribute("visibility", "visible");
+        const pTitle = escHtml(t.period) + (t.partial_month ? ' <span class="tt-muted">(partial month)</span>' : "");
+        let detail = "";
+        if (v === null || v === undefined) {
+          detail = `<div class="tt-muted">${escHtml(emptyNote || EM)} (${t.prs_merged} PRs)</div>`;
+        } else {
+          const valStr = Number.isInteger(v) ? fmtInt(v) : Number(v).toFixed(1);
+          const extra = formatExtra ? formatExtra(t) : "";
+          detail = `<div class="tt-row"><span>Value</span><strong>${valStr}${escHtml(unit)}</strong></div>${extra}`;
+        }
+        showTooltip(evt, `<div class="tt-title">${pTitle}</div>${detail}`);
+      });
+      zone.addEventListener("mousemove", positionTooltip);
+    });
+    svgEl.addEventListener("mouseleave", () => {
+      guide.setAttribute("visibility", "hidden");
+      hideTooltip();
+    });
+  }
+
+  function renderAll() {
+    updateSliderVisual();
+    const sDate = dayAxis.length ? dayAxis[startIdx] : null;
+    const eDate = dayAxis.length ? dayAxis[endIdx] : null;
+    const s = computeWindowSummary(allPrs, allExcluded, DATA.reviewer_order || [], sDate, eDate, periodMode);
+    const o = s.overall;
+    const c = s.counts;
+
+    document.getElementById("repos-line").textContent =
+      ((DATA.repos && DATA.repos.length) ? DATA.repos.join(", ") : EM) +
+      " · Excluded maintenance PRs: " + fmtInt(c.excluded_prs);
+    document.getElementById("sync-line").textContent =
+      "Last successful sync: " + (DATA.last_successful_sync || EM);
+    document.getElementById("trend-period").textContent = s.trend_period || "day";
+
+    // Inline header verdict pills: AI reviewers ONLY (never pool human comments into pilot gate)
+    const rKeys = s.reviewer_order || [];
+    const aiKeys = rKeys.filter(rk => rk !== "human");
+    const pillsEl = document.getElementById("verdict-pills");
+    if (!aiKeys.length) {
+      pillsEl.innerHTML = `<div class="verdict-pill none"><span class="v-dot"></span><span>No AI comments</span><span class="v-sep">·</span><span>${fmtInt(c.working_prs)} PRs</span></div>`;
+    } else if (aiKeys.length <= 2) {
+      pillsEl.innerHTML = aiKeys.map(rk => {
+        const rv = s.reviewers[rk];
+        const name = escHtml(labels[rk] || rk);
+        const cls = rv.pilot_gate === "PASS" ? "pass" : (rv.pilot_gate === "FAIL" ? "fail" : "none");
+        return `<div class="verdict-pill ${cls}"><span class="v-dot"></span><strong>${name}: ${rv.pilot_gate || EM}</strong><span class="v-sep">·</span><span>${fmtPct(rv.useful_rate)} Useful</span><span class="v-sep">·</span><span>${fmtPct(rv.n2_share)} N2</span></div>`;
+      }).join("") + `<div class="verdict-pill none"><span>${fmtInt(c.working_prs)} PRs</span></div>`;
+    } else {
+      let aiC = 0, aiU = 0, aiN2 = 0;
+      aiKeys.forEach(rk => { const rv = s.reviewers[rk]; aiC += rv.comments; aiU += rv.U1 + rv.U2; aiN2 += rv.N2; });
+      const aiUse = safeDiv(aiU, aiC), aiWrg = safeDiv(aiN2, aiC);
+      const aiGate = (aiC > 0 && aiUse > 0.50 && aiWrg < 0.10) ? "PASS" : (aiC > 0 ? "FAIL" : null);
+      const cls = aiGate === "PASS" ? "pass" : (aiGate === "FAIL" ? "fail" : "none");
+      pillsEl.innerHTML = `<div class="verdict-pill ${cls}"><span class="v-dot"></span><strong>AI Gate: ${aiGate || EM}</strong><span class="v-sep">·</span><span>${fmtPct(aiUse)} Useful</span><span class="v-sep">·</span><span>${fmtPct(aiWrg)} N2</span><span class="v-sep">·</span><span>${fmtInt(c.working_prs)} PRs</span></div>`;
+    }
+
+    // Main hero chart
+    const colorMap = {};
+    rKeys.forEach((rk, si) => { colorMap[rk] = COLORS[si % COLORS.length]; });
+    renderCombinedChart("chart-combined", s.trends || [], rKeys, colorMap);
+
+    // Drawer: KPIs (2x4 grid) — AI-only Useful/Wrong/Gate cards so human comments never dilute the pilot gate
+    const cards = [
+      { label: "Working PRs", val: fmtInt(c.working_prs), sub: "Reviewed: " + fmtInt(c.reviewed_prs) + " (" + fmtPct(o.coverage) + ")" },
+      { label: "Scored comments", val: fmtInt(c.scored_comments), sub: "AI: " + fmtInt(o.ai_comments) + " · Git-verified: " + fmtPct(o.checked_exactly) },
+      { label: "AI Useful rate (U1+U2)", val: fmtPct(o.ai_useful_rate), sub: "All reviewers: " + fmtPct(o.useful_rate) },
+      { label: "AI Wrong rate (N2)", val: fmtPct(o.ai_n2_share), sub: "AI Pilot gate: " + badge(o.pilot_gate) },
+      { label: "Fixed before human", val: fmtPct(o.fixed_before_human_rate), sub: "First-review merge: " + fmtPct(o.first_review_merge_rate) },
+      { label: "Cycle time (h)", val: fmtNum(o.median_cycle_time_h), sub: "P90: " + fmtNum(o.p90_cycle_time_h) + " h · Revert: " + fmtPct(o.revert_rate) },
+      { label: "AI review latency", val: fmtNum(o.ai_review_latency_median_min) + (o.ai_review_latency_median_min != null ? " min" : ""), sub: "AI review only: " + fmtPct(o.ai_review_only_share) },
+      { label: "Opened by AI agent", val: fmtPct(o.opened_by_ai_agent_pr_share), sub: "Lines share: " + fmtPct(o.opened_by_ai_agent_line_share) }
+    ];
+    document.getElementById("kpi-cards").innerHTML = cards.map(k =>
+      `<div class="kpi-tile"><div class="label">${k.label}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`
+    ).join("");
+
+    // Drawer: secondary charts
+    renderSimpleLineChart("chart-cycle", s.trends || [], t => t.median_cycle_time_h, null, " h", "Needs ≥ 10 PRs in a period.",
+      t => `<div class="tt-row"><span class="tt-muted">Working PRs</span><span>${fmtInt(t.prs_merged)}</span></div>`);
+    renderSimpleLineChart("chart-prs", s.trends || [], t => t.prs_merged, null, " PRs", null);
+    renderSimpleLineChart("chart-lines", s.trends || [], t => t.lines_changed_clipped, s.lines_clip_top || null, " lines", null,
+      t => t.lines_clipped
+        ? `<div class="tt-row"><span class="tt-muted">Unclipped raw</span><span>${fmtInt(t.lines_changed)} lines</span></div>`
+        : "");
+
+    // Drawer: reviewer table
+    if (!rKeys.length) {
+      document.getElementById("reviewer-table").innerHTML = `<div class="empty" style="padding:12px;">No scored comments in selected range.</div>`;
+    } else {
+      const rows = rKeys.map(rk => {
+        const r = s.reviewers[rk];
+        const col = colorMap[rk];
+        const isOff = hiddenReviewers.has(rk);
+        return `<tr class="${isOff ? "row-hidden" : ""}">
+          <td><span class="rev-dot" style="background:${col}"></span><strong>${escHtml(labels[rk] || rk)}</strong></td>
+          <td class="num">${fmtInt(r.comments)}</td>
+          <td class="num">${fmtPct(r.useful_rate)}</td>
+          <td class="num">${fmtPct(r.u1_share)}</td>
+          <td class="num">${fmtPct(r.u2_share)}</td>
+          <td class="num">${fmtPct(r.n1_share)}</td>
+          <td class="num">${fmtPct(r.n2_share)}</td>
+          <td class="num">${fmtPct(r.useful_exact_only)}</td>
+          <td class="num">${fmtPct(r.fixed_before_human_rate)}</td>
+          <td>${badge(r.pilot_gate)}</td>
+        </tr>`;
+      }).join("");
+      document.getElementById("reviewer-table").innerHTML = `<table>
+        <thead><tr>
+          <th>Reviewer</th><th class="num">Comments</th><th class="num">Useful %</th>
+          <th class="num">U1</th><th class="num">U2</th><th class="num">N1</th><th class="num">N2</th>
+          <th class="num">Useful (Git-verified)</th><th class="num">Fixed before human</th><th>Gate</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    // Drawer: tier table
+    const tiers = ["T0","T1","T2","T3","T4","T5","T6","T7"];
+    document.getElementById("tier-table").innerHTML = `<table>
+      <thead><tr>${tiers.map(t => `<th class="num">${t}</th>`).join("")}</tr></thead>
+      <tbody><tr>${tiers.map(t => `<td class="num">${fmtPct(o.one_shot_per_tier ? o.one_shot_per_tier[t] : null)}</td>`).join("")}</tr></tbody>
+    </table>`;
+  }
+
+  // Event wiring
+  btnAdv.addEventListener("click", () => setDrawer(!drawerOpen));
+  document.getElementById("open-advanced-link").addEventListener("click", () => setDrawer(true));
+  document.getElementById("drawer-close").addEventListener("click", () => setDrawer(false));
+  backdropEl.addEventListener("click", () => setDrawer(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && drawerOpen) setDrawer(false); });
+
+  document.querySelectorAll("details.acc").forEach(d => {
+    d.addEventListener("toggle", () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("aru_drawer_acc") || "{}");
+        if (d.dataset.acc) saved[d.dataset.acc] = d.open;
+        localStorage.setItem("aru_drawer_acc", JSON.stringify(saved));
+      } catch (e) {}
+    });
+  });
+
+  elStart.addEventListener("input", () => {
+    startIdx = Math.min(Number(elStart.value), endIdx);
+    elStart.value = String(startIdx);
+    document.querySelectorAll("#preset-btns button").forEach(b => b.classList.remove("active"));
+    renderAll();
+  });
+  elEnd.addEventListener("input", () => {
+    endIdx = Math.max(Number(elEnd.value), startIdx);
+    elEnd.value = String(endIdx);
+    document.querySelectorAll("#preset-btns button").forEach(b => b.classList.remove("active"));
+    renderAll();
+  });
+
+  document.querySelectorAll("#preset-btns button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#preset-btns button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const p = btn.dataset.preset;
+      endIdx = Math.max(0, dayAxis.length - 1);
+      startIdx = (p === "all") ? 0 : Math.max(0, endIdx - Number(p) + 1);
+      elStart.value = String(startIdx);
+      elEnd.value = String(endIdx);
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll("#period-btns button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      periodMode = btn.dataset.period;
+      document.querySelectorAll("#period-btns button").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll("#mode-btns button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      applyViewMode(btn.dataset.mode);
+    });
+  });
+
+  document.querySelectorAll("#theme-btns button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.theme);
+    });
+  });
+
+  document.querySelectorAll("#period-btns button").forEach(b => {
+    b.classList.toggle("active", b.dataset.period === periodMode);
+  });
+  applyTheme(themeMode);
+  applyViewMode(viewMode);
+  renderAll();
+}
+</script>
+</body>
+</html>
